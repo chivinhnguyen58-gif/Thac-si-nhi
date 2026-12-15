@@ -30,6 +30,13 @@ const local = {
 };
 
 // ---------- Firebase ----------
+// Firestore không nhận mảng lồng mảng (blanks của câu điền khuyết) và giá trị undefined.
+const toDb = qs => qs.map(({ warnings, num, blanks, ...q }) => {
+  const o = JSON.parse(JSON.stringify(q));
+  if (blanks) o.blanks = blanks.map(alts => ({ alts }));
+  return o;
+});
+const fromDb = qs => (qs || []).map(q => q.blanks ? { ...q, blanks: q.blanks.map(b => Array.isArray(b) ? b : b.alts) } : q);
 let fb, auth, db, uid;
 const remote = {
   async start(onUser) {
@@ -50,7 +57,7 @@ const remote = {
       fb.getDocs(fb.collection(db, ...base, 'attempts')),
     ]);
     const lessons = {}, stats = {}, attempts = [];
-    ls.forEach(d => { lessons[d.id] = d.data(); });
+    ls.forEach(d => { const v = d.data(); lessons[d.id] = { ...v, questions: fromDb(v.questions) }; });
     ss.forEach(d => { stats[d.id] = d.data(); });
     as.forEach(d => attempts.push({ ...d.data(), id: d.id }));
     attempts.sort((a, b) => a.at - b.at);
@@ -58,7 +65,7 @@ const remote = {
   },
   async saveLesson(id, questions) {
     const ref = fb.doc(db, 'users', uid, 'lessons', id);
-    if (questions.length) await fb.setDoc(ref, { questions, updatedAt: Date.now() });
+    if (questions.length) await fb.setDoc(ref, { questions: toDb(questions), updatedAt: Date.now() });
     else await fb.deleteDoc(ref);
   },
   async saveAttempt(att, statsByLesson) {
