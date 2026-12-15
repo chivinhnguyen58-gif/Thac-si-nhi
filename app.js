@@ -379,7 +379,21 @@ function screenStats(id, kind) {
     <div class="card">${chartSvg(atts)}<div class="muted small center">Điểm (%) qua từng lần làm · đường nét đứt là mốc 80%</div></div>
     <h3>Từng lần làm (lưu tối đa ${MAX_ATTEMPTS} lần gần nhất)</h3>
     <div class="list">${atts.slice().reverse().map((a, j) =>
-      `<div class="row" style="cursor:default"><div class="main">Lần ${atts.length - j} · ${fmtDate(a.at)}<div class="sub">${a.total} câu · ${a.correct} câu đúng hoàn toàn · ${mins((a.durationSec || 0) * 1000)}</div></div><span class="pill ${scoreAtt(a) >= 80 ? 'ok' : scoreAtt(a) >= 50 ? 'warn' : 'bad'}">${scoreAtt(a)}%</span></div>`).join('')}</div>`}`;
+      `<div class="row" style="cursor:default"><div class="main">Lần ${atts.length - j} · ${fmtFull(a.at)}<div class="sub">${a.total} câu · ${a.correct} câu đúng hoàn toàn · ${mins((a.durationSec || 0) * 1000)}</div></div><span class="pill ${scoreAtt(a) >= 80 ? 'ok' : scoreAtt(a) >= 50 ? 'warn' : 'bad'}">${scoreAtt(a)}%</span><button class="icon del" data-del="${a.at}" aria-label="Xoá lần làm này" title="Xoá lần làm này">🗑</button></div>`).join('')}</div>`}`;
+  view.querySelectorAll('[data-del]').forEach(btn => btn.onclick = async () => {
+    const at = +btn.dataset.del;
+    if (!confirm(`Xoá lần làm lúc ${fmtFull(at)}? Không khôi phục được.`)) return;
+    try {
+      await store.deleteAttempts([at]);
+      data.attempts = data.attempts.filter(x => x.at !== at);
+      toast('Đã xoá'); screenStats(id, kind);
+    } catch (e) { toast('Chưa xoá được: ' + (e.code || e.message)); }
+  });
+}
+
+function fmtFull(ms) {
+  const d = new Date(ms), p2 = v => String(v).padStart(2, '0');
+  return `${p2(d.getDate())}/${p2(d.getMonth() + 1)}/${d.getFullYear()} ${p2(d.getHours())}:${p2(d.getMinutes())}:${p2(d.getSeconds())}`;
 }
 
 // Giữ tối đa 100 lần làm cho mỗi phần của mỗi bài

@@ -100,3 +100,5 @@ pre.prompt { white-space: pre-wrap; background: var(--bg); border: 1px solid var
 .chart circle { fill: var(--brand); stroke: var(--card); stroke-width: 1.5; }
 .spark { margin-top: 8px; }
 .spark .chart text { font-size: 14px; }
+.icon.del { font-size: 18px; color: var(--muted); }
+.icon.del:hover { background: var(--bad-soft); }
