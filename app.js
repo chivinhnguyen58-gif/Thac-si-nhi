@@ -52,7 +52,8 @@ function lessonInfo(id) {
   for (const q of qs) { const s = st[q.id]; if (!s) fresh++; else if (!s.last) wrong++; }
   const atts = data.attempts.filter(a => a.lessonId === id);
   const last = atts[atts.length - 1];
-  return { n: qs.length, wrong, fresh, tries: atts.length, last };
+  const mcq = qs.filter(q => q.type === 'mcq').length;
+  return { n: qs.length, wrong, fresh, tries: atts.length, last, mcq, fill: qs.length - mcq };
 }
 const mins = ms => ms < 60000 ? 'dưới 1 phút' : Math.round(ms / 60000) + ' phút';
 const pct = (a, b) => b ? Math.round(100 * a / b) : 0;
@@ -138,6 +139,12 @@ function screenLesson(id) {
           <option value="fresh" ${i.fresh ? '' : 'disabled'}>Chỉ câu chưa làm (${i.fresh})</option>
           <option value="rand">Ngẫu nhiên một số câu</option>
         </select></div>
+      ${i.mcq && i.fill ? `<div class="field"><span>Loại câu</span>
+        <select id="kind">
+          <option value="all">Cả hai loại</option>
+          <option value="mcq">Chỉ trắc nghiệm (${i.mcq})</option>
+          <option value="fill">Chỉ điền khuyết (${i.fill})</option>
+        </select></div>` : ''}
       <div class="field" id="nbox" hidden><span>Số câu</span><input type="number" id="n" min="1" max="${i.n}" value="${Math.min(prefs.n, i.n)}"></div>
       <label class="chk"><input type="checkbox" id="sq" ${prefs.shuffleQ ? 'checked' : ''}> Trộn thứ tự câu</label>
       <label class="chk"><input type="checkbox" id="so" ${prefs.shuffleO ? 'checked' : ''}> Trộn thứ tự đáp án</label>
@@ -152,15 +159,19 @@ function screenLesson(id) {
   $('#edit').onclick = () => go(() => screenEditor(id, 'edit'));
   const pick = $('#pick');
   pick.value = (prefs.pick === 'wrong' && !i.wrong) || (prefs.pick === 'fresh' && !i.fresh) ? 'all' : prefs.pick;
+  const kind = $('#kind');
+  if (kind) kind.value = prefs.kind || 'all';
   const syncN = () => { $('#nbox').hidden = pick.value !== 'rand'; };
   pick.onchange = syncN; syncN();
   $('#start').onclick = () => {
-    Object.assign(prefs, { pick: pick.value, shuffleQ: $('#sq').checked, shuffleO: $('#so').checked, instant: $('#ins').checked, n: +$('#n').value || 10 });
+    Object.assign(prefs, { kind: kind ? kind.value : prefs.kind, pick: pick.value, shuffleQ: $('#sq').checked, shuffleO: $('#so').checked, instant: $('#ins').checked, n: +$('#n').value || 10 });
     savePrefs();
     const st = data.stats[id] || {};
     let qs = qsOf(id);
+    if (kind && prefs.kind !== 'all') qs = qs.filter(q => q.type === prefs.kind);
     if (prefs.pick === 'wrong') qs = qs.filter(q => st[q.id] && !st[q.id].last);
     if (prefs.pick === 'fresh') qs = qs.filter(q => !st[q.id]);
+    if (!qs.length) return toast('Không có câu nào khớp lựa chọn');
     let items = qs.map(q => ({ lessonId: id, q }));
     if (prefs.shuffleQ || prefs.pick === 'rand') items = shuffle(items);
     if (prefs.pick === 'rand') {

@@ -11,7 +11,7 @@ App làm bài trắc nghiệm và điền khuyết (Sinh lý, Nhi), dùng trên 
 2. Dán kết quả vào ô, hoặc lưu ra Word rồi bấm **Tải file Word**.
 3. Xem lại phần "Đọc được … câu", sửa câu có dấu ⚠, rồi **Lưu**.
 
-Định dạng chuẩn: xem `mau/nhi-tieu-chay-cap.txt`.
+Định dạng chuẩn: xem các file trong `mau/`.
 
 ## Các file
 
