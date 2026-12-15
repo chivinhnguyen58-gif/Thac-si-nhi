@@ -1,0 +1,110 @@
+Câu 1. Hai cơ chế chính trong bệnh tiêu chảy là gì?
+A. Giảm Cat+ máu và tăng Cl- trong lòng ruột
+B. Giảm dịch nhập và tăng nhu động ruột
+C. Giảm hấp thu và tăng xuất tiết
+D. Giảm lợi khuẩn đường ruột và tăng vi khuẩn gây bệnh
+Đáp án: C
+Giải thích: Bình thường nhờ cân bằng giữa hấp thu (chủ yếu ở nhung mao) và bài tiết (ở hẽm tuyến). Mất cân bằng (giảm hấp thu → thẩm thấu; tăng xuất tiết → xuất tiết) gây tiêu chảy.
+
+Câu 2. Tiêu chảy giảm khi cho bệnh nhân tạm ngưng ăn đường miệng là biểu hiện của cơ chế tiêu chảy nào?
+A. Xâm nhập
+B. Bám dính
+C. Thẩm thấu
+D. Do viêm
+Đáp án: C
+Giải thích: Tiêu chảy thẩm thấu: lượng phân tỉ lệ với chất không hấp thu được, đáp ứng với nhịn ăn (vd bất dung nạp lactose), anion gap phân > 100 mOsm/kg. Tiêu chảy xuất tiết không đáp ứng với nhịn ăn.
+
+Câu 4. Tiêu chảy do Vibrio cholerae sẽ có kết quả soi phân như thế nào?
+A. BC (++), HC (++)
+B. BC (++)
+C. HC (++)
+D. BC (-), HC (-)
+Đáp án: D
+Giải thích: Tả gây tiêu chảy theo cơ chế không viêm (độc tố ruột, đoạn gần ruột non), phân toàn nước, soi phân không có bạch cầu, không hồng cầu.
+
+Câu 5. Tiêu chảy cấp là tiêu chảy không quá bao nhiêu ngày?
+A. 7 ngày
+B. 30 ngày
+C. 14 ngày
+D. 21 ngày
+Đáp án: C
+
+Câu 6. Trẻ tiêu chảy cấp có nguy cơ thất bại bù dịch đường uống khi nào?
+A. Liệt ruột
+B. Trẻ khát nhiều
+C. Ói 4 lần/ngày
+D. Tiêu chảy 10 lần/ngày
+Đáp án: A
+Giải thích: Yếu tố nguy cơ thất bại đường uống: rối loạn tri giác/loét miệng nặng (không uống được), nôn tất cả mọi thứ hoặc nôn > 4 lần/giờ, liệt ruột/chướng bụng nhiều, tốc độ thải phân cao (> 2 lần/giờ hoặc 15-20 mL/kg/giờ), bất dung nạp glucose trong ORS. Ói 4 lần/ngày hay tiêu 10 lần/ngày chưa đủ.
+
+Câu 7. Kháng sinh được Bộ Y tế khuyến cáo sử dụng điều trị tả hiện nay là gì?
+A. Azithromycin
+B. Metronidazole
+C. Cefixim
+D. Ciprofloxacin
+Đáp án: A
+Giải thích: Bộ Y tế khuyến nghị azithromycin 6-20 mg/kg/ngày x 1-5 ngày cho tả. Metronidazole dùng cho Giardia/amip; ciprofloxacin là lựa chọn đầu tay cho Shigella.
+
+Câu 8. Khi bị tiêu chảy cấp, các loại nước uống công nghiệp (nước ngọt) không được khuyến cáo sử dụng là do liên quan đến yếu tố nào sau đây?
+A. Lượng carbon cao
+B. Áp lực thẩm thấu cao
+C. Độ pH cao
+D. Thiếu chất dinh dưỡng
+Đáp án: B
+Giải thích: Một số nước uống công nghiệp có áp lực thẩm thấu 500-700 mOsm/L → kéo nước vào lòng ruột, làm nặng thêm tiêu chảy.
+
+Câu 9. Bé Hoàng, nam, 10 tháng tuổi, cân nặng 9 kg, được chẩn đoán tiêu chảy cấp ngày 2 không mất nước. Song song với uống Oresol, lượng kẽm nguyên tố cần bổ sung cho Hoàng mỗi ngày là bao nhiêu?
+A. 10 mg
+B. 20 mg
+C. 70 mg
+D. 140 mg
+Đáp án: B
+
+Câu 10. Bé trai 18 tháng tuổi, cân nặng 12 kg đến khám vì tiêu chảy. Khám thấy bé vật vã kích thích, mắt trũng (người nhà xác nhận), uống khát nhưng không háo hức và dấu véo da mất nhanh. Lượng Oresol đưa cho bé uống như thế nào là hợp lý?
+A. 900 mL uống trong 4 giờ
+B. 500 mL uống theo nhu cầu
+C. 1000 mL uống trong 8 giờ
+D. 1200 mL uống trong 1 ngày
+Đáp án: A
+Giải thích: Có 2 dấu hiệu (vật vã kích thích + mắt trũng) → CÓ MẤT NƯỚC → phác đồ B: Oresol 75 mL/kg trong 4 giờ = 75 x 12 = 900 mL.
+
+Câu 11. Bé trai 13 tháng tuổi, cân nặng 10 kg đến khám vì tiêu lỏng. Bé tiêu lỏng toàn nước ngày thứ 2 và được đánh giá là mất nước nặng. Lượng Natriclorua 0,9% truyền cho bé trong 30 phút đầu bao nhiêu là phù hợp?
+A. 250 mL
+B. 350 mL
+C. 300 mL
+D. 400 mL
+Đáp án: C
+Giải thích: Phác đồ C, trẻ ≥ 12 tháng: 30 mL/kg trong 30 phút đầu (= 300 mL), sau đó 70 mL/kg trong 2 giờ 30 phút (= 700 mL). Trẻ < 12 tháng: 30 mL/kg trong 1 giờ, 70 mL/kg trong 5 giờ.
+
+Câu 12. Bé trai 4 tuổi, cân nặng 16,5 kg đến khám vì tiêu lỏng phân có máu. Bé được chẩn đoán "Hội chứng lỵ, không mất nước, không biến chứng". Liều Ciprofloxacin viên 500 mg cần cho là bao nhiêu mỗi ngày?
+A. 1/2 viên x 2
+B. 1 viên x 2
+C. 1/4 viên x 2
+D. 1/3 viên x 2
+Đáp án: A
+Giải thích: Ciprofloxacin 30 mg/kg/ngày chia 2 lần x 5 ngày (Shigella): 30 x 16,5 = 500 mg/ngày → 250 mg/lần = 1/2 viên x 2 lần.
+
+Câu 13. Bé nam, 9 tháng, đến khám vì tiêu chảy. Bệnh 3 ngày: bé bị tiêu chảy 4-5 lần/ngày, phân lỏng, ngày đầu tiên có 1 lần lẫn nhầy máu trong phân nhưng 2 ngày nay phân lỏng và không có máu, kèm sốt cao nhất 38,5 độ C. Khám thấy bé tỉnh, sinh hiệu ổn, mắt không trũng, uống nước được và không uống háo hức, dấu véo da mất nhanh. Chẩn đoán phù hợp nhất ở bé này là gì?
+A. Tiêu chảy cấp, có mất nước
+B. Hội chứng lỵ, có mất nước
+C. Tiêu chảy cấp, không mất nước
+D. Hội chứng lỵ, không mất nước
+Đáp án: D
+
+Câu 14. Bé nữ, 6 tháng tuổi, đến khám vì tiêu chảy. Bệnh 2 ngày: không sốt, ói 2-3 lần/ngày, tiêu 5 lần/ngày phân lỏng, lượng ít, lẫn ít nhầy máu trong phân. Khám: tỉnh, sinh hiệu ổn, mắt không trũng, uống nước được và không uống háo hức, dấu véo da mất nhanh. Điều trị phù hợp nhất là gì?
+A. Điều trị tại nhà, cho kẽm, bù dịch theo phác đồ A, tái khám sau 2 ngày
+B. Cho nhập viện, cho uống kẽm, bù dịch theo phác đồ B
+C. Điều trị tại nhà, cho kẽm, kháng sinh Ciprofloxacin và bù dịch theo phác đồ A, tái khám sau 2 ngày
+D. Cho nhập viện, cho uống kẽm, kháng sinh Ciprofloxacin và bù dịch theo phác đồ A
+Đáp án: C
+Giải thích: Phân có máu → hội chứng lỵ → chỉ định kháng sinh (ciprofloxacin) dù không sốt. Không mất nước, không nguy cơ thất bại đường uống → ngoại trú, phác đồ A, kẽm, tái khám sau 2 ngày.
+
+Câu 15. Bé gái 2 tuổi được mẹ đưa đến trạm y tế xã để khám vì tiêu chảy. Bé được chẩn đoán "Tiêu chảy cấp ngày 3 có mất nước, nghĩ do virus, không biến chứng, có nguy cơ thất bại đường uống do ói nhiều". Đường bù nước nào cho bé nên được nghĩ đến đầu tiên?
+A. Đường uống
+B. Ống thông mũi dạ dày
+C. Truyền tĩnh mạch
+D. Truyền qua tuỷ xương
+Đáp án: B
+Giải thích: Có nguy cơ thất bại đường uống: NGHĨ ĐẾN ĐẦU TIÊN là ORS qua sonde mũi dạ dày (nhỏ giọt); KHẢ THI NHẤT (nếu đề hỏi) là truyền tĩnh mạch phác đồ B. Đọc kỹ chữ "đầu tiên" hay "khả thi nhất".
+
+Câu 20. (Câu điền khuyết ví dụ) Tiêu chảy cấp là tiêu chảy kéo dài dưới [14] ngày; tiêu chảy kéo dài khi từ [14] ngày trở lên và do [nhiễm trùng|nhiễm khuẩn].
