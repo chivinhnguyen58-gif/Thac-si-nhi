@@ -22,7 +22,7 @@ const local = {
   },
   async saveAttempt(att, statsByLesson) {
     const d = lget();
-    d.attempts = d.attempts || []; d.attempts.push({ ...att, id: 'a' + Date.now() });
+    d.attempts = (d.attempts || []).filter(a => a.at !== att.at); d.attempts.push({ ...att, id: 'a' + att.at });
     d.stats = d.stats || {};
     for (const [lid, s] of Object.entries(statsByLesson)) d.stats[lid] = s;
     lset(d);
@@ -69,7 +69,7 @@ const remote = {
     else await fb.deleteDoc(ref);
   },
   async saveAttempt(att, statsByLesson) {
-    await fb.addDoc(fb.collection(db, 'users', uid, 'attempts'), att);
+    await fb.setDoc(fb.doc(db, 'users', uid, 'attempts', 'a' + att.at), att);
     await Promise.all(Object.entries(statsByLesson).map(([lid, s]) =>
       fb.setDoc(fb.doc(db, 'users', uid, 'stats', lid), s)));
   },

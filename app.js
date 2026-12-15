@@ -9,7 +9,7 @@ const LET = 'ABCDEF';
 
 let data = { lessons: {}, stats: {}, attempts: [] };
 let user = null;
-const prefs = Object.assign({ subject: 'sinhly', shuffleQ: true, shuffleO: true, instant: true, pick: 'all', n: 10 },
+const prefs = Object.assign({ subject: 'sinhly', shuffleQ: true, shuffleO: true, fillMode: 'type', pick: 'all', n: 10 },
   JSON.parse(localStorage.getItem('ontap:prefs') || '{}'));
 const savePrefs = () => localStorage.setItem('ontap:prefs', JSON.stringify(prefs));
 
@@ -56,6 +56,7 @@ function lessonInfo(id) {
   return { n: qs.length, wrong, fresh, tries: atts.length, last, mcq, fill: qs.length - mcq };
 }
 const mins = ms => ms < 60000 ? 'dưới 1 phút' : Math.round(ms / 60000) + ' phút';
+const scoreAtt = a => a.score ?? Math.round(100 * a.correct / a.total);
 const pct = (a, b) => b ? Math.round(100 * a / b) : 0;
 function allWrong() {
   const out = [];
@@ -111,7 +112,7 @@ function screenHome() {
         const i = lessonInfo(l.id);
         const sub = !i.n ? 'Chưa có câu hỏi'
           : [`${i.n} câu`, i.wrong ? `<span class="pill bad">${i.wrong} sai</span>` : '', i.fresh && i.fresh < i.n ? `${i.fresh} chưa làm` : '',
-             i.last ? `gần nhất ${pct(i.last.correct, i.last.total)}%` : 'chưa làm'].filter(Boolean).join(' · ');
+             i.last ? `gần nhất ${scoreAtt(i.last)}%` : 'chưa làm'].filter(Boolean).join(' · ');
         return `<div class="row" data-l="${l.id}"><div class="main"><div>${esc(l.name)}</div><div class="sub">${sub}</div></div><span class="chev">›</span></div>`;
       }).join('')}</div>`).join('')}`;
   view.querySelectorAll('[data-s]').forEach(b => b.onclick = () => { prefs.subject = b.dataset.s; savePrefs(); draw(); });
@@ -148,23 +149,25 @@ function screenLesson(id) {
       <div class="field" id="nbox" hidden><span>Số câu</span><input type="number" id="n" min="1" max="${i.n}" value="${Math.min(prefs.n, i.n)}"></div>
       <label class="chk"><input type="checkbox" id="sq" ${prefs.shuffleQ ? 'checked' : ''}> Trộn thứ tự câu</label>
       <label class="chk"><input type="checkbox" id="so" ${prefs.shuffleO ? 'checked' : ''}> Trộn thứ tự đáp án</label>
-      <label class="chk"><input type="checkbox" id="ins" ${prefs.instant ? 'checked' : ''}> Chấm ngay từng câu (bỏ chọn: chấm khi nộp bài)</label>
+      ${i.fill ? `<div class="field"><span>Câu điền khuyết</span>
+        <select id="fm"><option value="type">Tự gõ đáp án</option><option value="reveal">Bấm vào ô trống để xem đáp án</option></select></div>` : ''}
       <button class="btn primary block" id="start">Bắt đầu</button>
     </div>
     <div class="btns"><button class="btn" id="add">Thêm câu hỏi</button><button class="btn" id="edit">Sửa câu hỏi</button></div>`}
     ${atts.length ? `<h3>Các lần làm gần đây</h3><div class="list">${atts.map(a =>
-      `<div class="row" style="cursor:default"><div class="main">${fmtDate(a.at)}<div class="sub">${a.total} câu · ${mins((a.durationSec || 0) * 1000)}</div></div><span class="pill ${pct(a.correct, a.total) >= 80 ? 'ok' : pct(a.correct, a.total) >= 50 ? 'warn' : 'bad'}">${a.correct}/${a.total} · ${pct(a.correct, a.total)}%</span></div>`).join('')}</div>` : ''}`;
+      `<div class="row" style="cursor:default"><div class="main">${fmtDate(a.at)}<div class="sub">${a.total} câu · ${mins((a.durationSec || 0) * 1000)}</div></div><span class="pill ${scoreAtt(a) >= 80 ? 'ok' : scoreAtt(a) >= 50 ? 'warn' : 'bad'}">${scoreAtt(a)}%</span></div>`).join('')}</div>` : ''}`;
   $('#add').onclick = () => go(() => screenEditor(id, 'add'));
   if (!i.n) return;
   $('#edit').onclick = () => go(() => screenEditor(id, 'edit'));
   const pick = $('#pick');
   pick.value = (prefs.pick === 'wrong' && !i.wrong) || (prefs.pick === 'fresh' && !i.fresh) ? 'all' : prefs.pick;
+  if ($('#fm')) $('#fm').value = prefs.fillMode || 'type';
   const kind = $('#kind');
   if (kind) kind.value = prefs.kind || 'all';
   const syncN = () => { $('#nbox').hidden = pick.value !== 'rand'; };
   pick.onchange = syncN; syncN();
   $('#start').onclick = () => {
-    Object.assign(prefs, { kind: kind ? kind.value : prefs.kind, pick: pick.value, shuffleQ: $('#sq').checked, shuffleO: $('#so').checked, instant: $('#ins').checked, n: +$('#n').value || 10 });
+    Object.assign(prefs, { kind: kind ? kind.value : prefs.kind, pick: pick.value, shuffleQ: $('#sq').checked, shuffleO: $('#so').checked, fillMode: $('#fm') ? $('#fm').value : prefs.fillMode, n: +$('#n').value || 10 });
     savePrefs();
     const st = data.stats[id] || {};
     let qs = qsOf(id);
@@ -196,171 +199,170 @@ function startQuiz(items, { lessonId, title, replace = false }) {
     const order = shuffle(q.options.map((_, i) => i));
     return { ...it, view: { ...q, options: order.map(i => q.options[i]), answer: q.answer.map(a => order.indexOf(a)) } };
   });
-  S = { items, idx: 0, answers: items.map(() => ({ given: null, checked: false, ok: null })), instant: prefs.instant,
-    lessonId, title, startedAt: Date.now(), done: false };
-  leaveGuard = () => S.done || !S.answers.some(a => a.given != null) || confirm('Thoát bài đang làm? Kết quả lần này sẽ không được lưu.');
+  S = { items, idx: 0, answers: items.map(() => ({ given: null, ok: null, score: 0 })), fillMode: prefs.fillMode,
+    lessonId, title, startedAt: Date.now(), done: false, statsBase: JSON.parse(JSON.stringify(data.stats)) };
+  leaveGuard = () => S.done || !S.answers.some(a => a.given != null || a.self != null) || confirm('Thoát bài đang làm? Kết quả lần này sẽ không được lưu.');
   go(screenQuiz, { replace });
 }
 
-function grade(it, given) {
+// Điểm 1 câu (0..1). Điền khuyết tự gõ: chấm theo tỉ lệ ô đúng. Chế độ xem đáp án: theo tự đánh giá.
+function scoreOf(it, a) {
   const q = it.view;
+  if (a.override) return 1;
   if (q.type === 'mcq') {
-    const g = (given || []).slice().sort(), a = q.answer.slice().sort();
-    return g.length === a.length && g.every((v, i) => v === a[i]);
+    const g = (a.given || []).slice().sort(), k = q.answer.slice().sort();
+    return g.length === k.length && g.every((v, i) => v === k[i]) ? 1 : 0;
   }
-  return q.blanks.length > 0 && q.blanks.every((acc, i) => checkBlank((given || [])[i], acc));
+  if (a.self != null) return a.self ? 1 : 0;
+  if (!q.blanks.length) return 0;
+  return q.blanks.filter((acc, i) => checkBlank((a.given || [])[i], acc)).length / q.blanks.length;
 }
+const isAnswered = a => a.given != null || a.self != null;
 
 function screenQuiz() {
   const it = S.items[S.idx], q = it.view, ans = S.answers[S.idx];
-  const n = S.items.length, showResult = ans.checked;
+  const n = S.items.length;
   setTitle(S.title);
   const multi = q.type === 'mcq' && q.answer.length > 1;
+  const reveal = q.type === 'fill' && S.fillMode === 'reveal';
   let body = '';
   if (q.type === 'mcq') {
     body = `<div class="stem">${esc(q.stem)}</div>${multi ? `<p class="muted small">Chọn ${q.answer.length} đáp án</p>` : ''}` +
-      q.options.map((o, i) => {
-        const sel = (ans.given || []).includes(i);
-        let cls = sel ? 'sel' : '';
-        if (showResult) cls = q.answer.includes(i) ? 'right' : sel ? 'wrong' : '';
-        return `<button class="opt ${cls}" data-o="${i}" ${showResult ? 'disabled' : ''}><span class="k">${LET[i]}</span><span>${esc(o)}</span></button>`;
-      }).join('');
+      q.options.map((o, i) => `<button class="opt ${(ans.given || []).includes(i) ? 'sel' : ''}" data-o="${i}"><span class="k">${LET[i]}</span><span>${esc(o)}</span></button>`).join('');
   } else {
     let k = 0;
     const parts = q.stem.split(/(\[[^\]]*\])/);
+    ans.shown = ans.shown || [];
     body = `<div class="stem">${parts.map(p => {
       if (!/^\[.*\]$/.test(p)) return esc(p);
-      const i = k++, val = (ans.given || [])[i] || '';
-      let cls = '', fix = '';
-      if (showResult) {
-        const ok = checkBlank(val, q.blanks[i]);
-        cls = ok ? 'right' : 'wrong';
-        if (!ok || ans.override) fix = ` <span class="fix">${esc(q.blanks[i].join(' / '))}</span>`;
-      }
-      return `<input class="blank ${cls}" data-b="${i}" value="${esc(val)}" size="${Math.max(6, Math.min(30, (q.blanks[i][0] || '').length + 2))}" autocomplete="off" autocapitalize="off" spellcheck="false" ${showResult ? 'readonly' : ''}>${fix}`;
+      const i = k++;
+      if (reveal) return ans.shown[i]
+        ? `<span class="chip shown">${esc(q.blanks[i].join(' / '))}</span>`
+        : `<button class="chip" data-r="${i}">bấm để xem</button>`;
+      const val = (ans.given || [])[i] || '';
+      return `<input class="blank" data-b="${i}" value="${esc(val)}" size="${Math.max(6, Math.min(30, (q.blanks[i][0] || '').length + 2))}" autocomplete="off" autocapitalize="off" spellcheck="false">`;
     }).join('')}</div>`;
+    if (reveal) {
+      const all = q.blanks.length && ans.shown.filter(Boolean).length === q.blanks.length;
+      body += `<div class="btns">${all ? '' : `<button class="btn" id="showall">Xem hết đáp án</button>`}</div>
+        <p class="muted small" style="margin:4px 0">Anh tự đánh giá câu này:</p>
+        <div class="btns"><button class="btn ${ans.self === true ? 'primary' : ''}" id="selfok">Nhớ đúng</button>
+        <button class="btn ${ans.self === false ? 'primary' : ''}" id="selfno">Chưa nhớ</button></div>`;
+    }
   }
-  let feedback = '';
-  if (showResult) {
-    feedback = `<div class="verdict ${ans.ok ? 'ok' : 'bad'}">${ans.ok ? (ans.override ? 'Tính là đúng' : 'Đúng') : 'Sai'}${q.type === 'mcq' && !ans.ok ? ` · đáp án: ${q.answer.map(a => LET[a]).join(', ')}` : ''}</div>` +
-      (q.explain ? `<div class="explain">${esc(q.explain)}</div>` : '') +
-      (q.type === 'fill' && !ans.ok ? `<div class="btns"><button class="btn" id="ovr">Em gõ khác nhưng đúng ý, tính là đúng</button></div>` : '');
-  }
-  const answered = S.answers.filter(a => a.given != null).length;
+  const answered = S.answers.filter(isAnswered).length;
   const isLast = S.idx === n - 1;
-  let nav;
-  if (S.instant) {
-    nav = !showResult
-      ? `<button class="btn primary block" id="check" ${multi || q.type === 'fill' ? '' : 'hidden'}>Kiểm tra</button>`
-      : `<button class="btn primary block" id="next">${isLast ? 'Xem kết quả' : 'Câu tiếp ›'}</button>`;
-  } else {
-    nav = `<div class="btns"><button class="btn" id="prev" ${S.idx ? '' : 'disabled'}>‹ Câu trước</button>
-      ${isLast ? `<button class="btn primary" id="submit">Nộp bài</button>` : `<button class="btn primary" id="next">Câu tiếp ›</button>`}</div>
-      <div class="navq">${S.items.map((_, i) => `<button data-j="${i}" class="${S.answers[i].given != null ? 'done' : ''} ${i === S.idx ? 'cur' : ''}">${i + 1}</button>`).join('')}</div>
-      ${!isLast ? `<button class="btn block" id="submit">Nộp bài (${answered}/${n} câu đã làm)</button>` : ''}`;
-  }
   view.innerHTML = `
-    <div class="muted small">Câu ${S.idx + 1}/${n}${S.lessonId === 'review' ? ' · ' + esc(findLesson(it.lessonId).lesson.name) : ''}</div>
-    <div class="progress"><div style="width:${pct(S.idx + (showResult ? 1 : 0), n)}%"></div></div>
-    <div class="card">${body}${feedback}</div>${nav}`;
+    <div class="muted small">Câu ${S.idx + 1}/${n} · đã làm ${answered}${S.lessonId === 'review' ? ' · ' + esc(findLesson(it.lessonId).lesson.name) : ''}</div>
+    <div class="progress"><div style="width:${pct(answered, n)}%"></div></div>
+    <div class="card">${body}</div>
+    <div class="btns"><button class="btn" id="prev" ${S.idx ? '' : 'disabled'}>‹ Câu trước</button>
+      ${isLast ? `<button class="btn primary" id="submit">Nộp bài</button>` : `<button class="btn primary" id="next">Câu tiếp ›</button>`}</div>
+    <div class="navq">${S.items.map((_, i) => `<button data-j="${i}" class="${isAnswered(S.answers[i]) ? 'done' : ''} ${i === S.idx ? 'cur' : ''}">${i + 1}</button>`).join('')}</div>
+    ${!isLast ? `<button class="btn block" id="submit">Nộp bài (${answered}/${n} câu đã làm)</button>` : ''}`;
 
-  // chọn đáp án
+  const markNav = () => { const nb = view.querySelector(`[data-j="${S.idx}"]`); nb && nb.classList.toggle('done', isAnswered(ans)); };
   view.querySelectorAll('[data-o]').forEach(b => b.onclick = () => {
     const i = +b.dataset.o;
-    if (multi) {
-      const g = new Set(ans.given || []); g.has(i) ? g.delete(i) : g.add(i);
-      ans.given = g.size ? [...g] : null;
-    } else ans.given = [i];
-    if (S.instant && !multi) return check();
+    if (multi) { const g = new Set(ans.given || []); g.has(i) ? g.delete(i) : g.add(i); ans.given = g.size ? [...g] : null; }
+    else ans.given = [i];
     screenQuiz();
   });
+  view.querySelectorAll('[data-r]').forEach(b => b.onclick = () => { ans.shown[+b.dataset.r] = true; screenQuiz(); });
+  const on = (sel, fn) => { const el = $(sel); if (el) el.onclick = fn; };
+  on('#showall', () => { q.blanks.forEach((_, i) => { ans.shown[i] = true; }); screenQuiz(); });
+  on('#selfok', () => { ans.self = true; screenQuiz(); });
+  on('#selfno', () => { ans.self = false; screenQuiz(); });
   const blanks = [...view.querySelectorAll('[data-b]')];
   blanks.forEach((inp, i) => {
-    inp.oninput = () => {
-      const g = blanks.map(x => x.value);
-      ans.given = g.some(v => v.trim()) ? g : null;
-      if (!S.instant) { const nb = view.querySelector(`[data-j="${S.idx}"]`); nb && nb.classList.toggle('done', ans.given != null); }
-    };
+    inp.oninput = () => { const g = blanks.map(x => x.value); ans.given = g.some(v => v.trim()) ? g : null; markNav(); };
     inp.onkeydown = e => {
       if (e.key !== 'Enter') return;
       e.preventDefault();
-      if (i < blanks.length - 1) blanks[i + 1].focus(); else ($('#check') || $('#next') || $('#submit'))?.click();
+      if (i < blanks.length - 1) blanks[i + 1].focus(); else ($('#next') || $('#submit'))?.click();
     };
   });
-  if (!showResult && blanks.length && matchMedia('(pointer:fine)').matches) blanks[0].focus();
-
-  function check() {
-    ans.checked = true; ans.ok = grade(it, ans.given);
-    screenQuiz();
-  }
-  const on = (sel, fn) => { const el = $(sel); if (el) el.onclick = fn; };
-  on('#check', () => { if (ans.given == null) return toast(q.type === 'fill' ? 'Anh chưa điền' : 'Anh chưa chọn đáp án'); check(); });
-  on('#ovr', () => { ans.ok = true; ans.override = true; screenQuiz(); });
-  on('#next', () => { if (isLast) return finish(); S.idx++; screenQuiz(); window.scrollTo(0, 0); });
+  if (blanks.length && matchMedia('(pointer:fine)').matches) blanks[0].focus();
+  on('#next', () => { S.idx++; screenQuiz(); window.scrollTo(0, 0); });
   on('#prev', () => { S.idx--; screenQuiz(); });
-  on('#submit', () => {
-    const left = n - answered;
-    if (left && !confirm(`Còn ${left} câu chưa làm. Nộp bài luôn?`)) return;
+  view.querySelectorAll('#submit').forEach(b => b.onclick = () => {
+    const left = n - S.answers.filter(isAnswered).length;
+    if (left && !confirm(`Còn ${left} câu chưa làm (tính 0 điểm). Nộp bài luôn?`)) return;
     finish();
   });
   view.querySelectorAll('[data-j]').forEach(b => b.onclick = () => { S.idx = +b.dataset.j; screenQuiz(); });
-  if (showResult) $('#next')?.focus({ preventScroll: true });
 }
 
 async function finish() {
-  S.answers.forEach((a, i) => { if (!a.checked) { a.checked = true; a.ok = a.given != null && grade(S.items[i], a.given); } });
+  S.answers.forEach((a, i) => { a.score = scoreOf(S.items[i], a); a.ok = a.score === 1; });
   S.done = true;
+  await saveResult();
+}
+async function saveResult() {
+  const now = S.finishedAt || (S.finishedAt = Date.now());
+  const n = S.items.length;
   const correct = S.answers.filter(a => a.ok).length;
-  const now = Date.now();
+  const score = Math.round(100 * S.answers.reduce((s, a) => s + a.score, 0) / n);
   const touched = {};
   S.items.forEach((it, i) => {
+    const base = S.statsBase[it.lessonId] || {};
     const st = touched[it.lessonId] || (touched[it.lessonId] = { ...(data.stats[it.lessonId] || {}) });
-    const prev = st[it.q.id] || { r: 0, w: 0 };
+    const prev = base[it.q.id] || { r: 0, w: 0 };
     const ok = S.answers[i].ok;
     st[it.q.id] = { r: prev.r + (ok ? 1 : 0), w: prev.w + (ok ? 0 : 1), last: ok, at: now };
   });
-  const att = { lessonId: S.lessonId, at: now, durationSec: Math.round((now - S.startedAt) / 1000), total: S.items.length, correct,
-    items: S.items.map((it, i) => ({ l: it.lessonId, q: it.q.id, ok: S.answers[i].ok })) };
+  const att = { lessonId: S.lessonId, at: now, durationSec: Math.round((now - S.startedAt) / 1000), total: n, correct, score,
+    items: S.items.map((it, i) => ({ l: it.lessonId, q: it.q.id, ok: S.answers[i].ok, s: Math.round(S.answers[i].score * 100) / 100 })) };
   Object.assign(data.stats, touched);
-  data.attempts.push(att);
+  if (S.attIdx != null) data.attempts[S.attIdx] = att; else { S.attIdx = data.attempts.length; data.attempts.push(att); }
   leaveGuard = null;
-  go(screenResult, { replace: true });
-  try { await store.saveAttempt(att, touched); }
+  if (!S.saved) go(screenResult, { replace: true }); else screenResult();
+  try { await store.saveAttempt(att, touched, S.saved); S.saved = S.saved || att.at; }
   catch (e) { toast('Chưa lưu được kết quả lên máy chủ: ' + (e.code || e.message)); }
 }
 
 function screenResult() {
   const n = S.items.length, correct = S.answers.filter(a => a.ok).length;
+  const score = Math.round(100 * S.answers.reduce((s, a) => s + a.score, 0) / n);
   const wrongItems = S.items.filter((_, i) => !S.answers[i].ok);
   setTitle('Kết quả');
   view.innerHTML = `
     <div class="card center">
       <div class="muted">${esc(S.title)}</div>
-      <div class="big">${correct}/${n}</div>
-      <div class="pill ${pct(correct, n) >= 80 ? 'ok' : pct(correct, n) >= 50 ? 'warn' : 'bad'}">${pct(correct, n)}% · ${mins(Date.now() - S.startedAt)}</div>
+      <div class="big">${score}%</div>
+      <div class="pill ${score >= 80 ? 'ok' : score >= 50 ? 'warn' : 'bad'}">${correct}/${n} câu đúng hoàn toàn · ${mins(S.finishedAt - S.startedAt)}</div>
     </div>
     <div class="btns">
-      ${wrongItems.length ? `<button class="btn primary" id="redo">Làm lại ${wrongItems.length} câu sai</button>` : ''}
+      ${wrongItems.length ? `<button class="btn primary" id="redo">Làm lại ${wrongItems.length} câu chưa đúng</button>` : ''}
       <button class="btn" id="out">Xong</button>
     </div>
     <h3>Xem lại</h3>
     <div class="card">${S.items.map((it, i) => {
       const q = it.view, a = S.answers[i];
+      const tag = a.ok ? 'Đúng' : a.score > 0 ? `Đúng ${Math.round(a.score * 100)}%` : (isAnswered(a) ? 'Sai' : 'Chưa làm');
       let detail;
       if (q.type === 'mcq') {
-        detail = `<ol type="A">${q.options.map((o, j) => `<li class="${q.answer.includes(j) ? 'ans' : ''}">${esc(o)}${(a.given || []).includes(j) && !q.answer.includes(j) ? ' <span class="pill bad">anh chọn</span>' : ''}</li>`).join('')}</ol>`;
+        detail = `<div style="white-space:pre-wrap;margin-top:6px">${esc(q.stem)}</div><ol type="A">${q.options.map((o, j) => `<li class="${q.answer.includes(j) ? 'ans' : ''}">${esc(o)}${(a.given || []).includes(j) && !q.answer.includes(j) ? ' <span class="pill bad">anh chọn</span>' : ''}</li>`).join('')}</ol>`;
       } else {
         let k = 0;
-        detail = `<div>${esc(q.stem).replace(/\[[^\]]*\]/g, () => { const j = k++; const g = (a.given || [])[j] || '…'; const ok = checkBlank(g, q.blanks[j]);
-          return ok ? `<b class="fix">${esc(g)}</b>` : `<s>${esc(g)}</s> <b class="fix">${esc(q.blanks[j][0])}</b>`; })}</div>`;
+        detail = `<div style="white-space:pre-wrap;margin-top:6px">${esc(q.stem).replace(/\[[^\]]*\]/g, () => {
+          const j = k++, right = esc(q.blanks[j].join(' / '));
+          if (a.self != null || !a.given) return `<b class="fix">${right}</b>`;
+          const g = a.given[j] || '';
+          return checkBlank(g, q.blanks[j]) ? `<b class="fix">${esc(g)}</b>` : `<s>${esc(g || '…')}</s> <b class="fix">${right}</b>`;
+        })}</div>${a.self != null ? '<div class="muted small">Tự đánh giá</div>' : ''}
+        ${q.type === 'fill' && a.self == null && !a.ok && a.given ? `<button class="btn small" data-ovr="${i}" style="min-height:34px;padding:4px 10px;margin-top:6px">Gõ khác nhưng đúng ý, tính là đúng</button>` : ''}`;
       }
-      return `<div class="qprev"><span class="pill ${a.ok ? 'ok' : 'bad'}">${i + 1}. ${a.ok ? 'Đúng' : 'Sai'}</span>
-        ${q.type === 'mcq' ? `<div style="white-space:pre-wrap;margin-top:6px">${esc(q.stem)}</div>` : ''}${detail}
+      return `<div class="qprev"><span class="pill ${a.ok ? 'ok' : a.score > 0 ? 'warn' : 'bad'}">${i + 1}. ${tag}</span>${detail}
         ${q.explain ? `<details><summary>Giải thích</summary><div class="explain">${esc(q.explain)}</div></details>` : ''}</div>`;
     }).join('')}</div>`;
   $('#out').onclick = () => history.back();
   const r = $('#redo');
   if (r) r.onclick = () => startQuiz(wrongItems.map(it => ({ lessonId: it.lessonId, q: it.q })), { lessonId: S.lessonId, title: S.title, replace: true });
+  view.querySelectorAll('[data-ovr]').forEach(b => b.onclick = () => {
+    const a = S.answers[+b.dataset.ovr]; a.override = true; a.score = 1; a.ok = true;
+    const y = window.scrollY; saveResult().then(() => window.scrollTo(0, y));
+  });
 }
 
 // ---------------- Thêm / sửa câu hỏi ----------------
