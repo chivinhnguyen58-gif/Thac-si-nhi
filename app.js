@@ -98,14 +98,12 @@ function screenLogin(err) {
 function screenHome() {
   setTitle('Ôn tập');
   const subj = CATALOG.find(s => s.id === prefs.subject) || CATALOG[0];
-  const wrong = allWrong();
   let total = 0, lessonsWith = 0;
   for (const l of Object.values(data.lessons)) { total += l.questions.length; lessonsWith++; }
   view.innerHTML = `
     ${MODE === 'local' ? `<p class="notice">Đang chạy <b>chế độ thử</b>: dữ liệu chỉ lưu trên trình duyệt của máy này. Khi gắn Firebase, dữ liệu sẽ đồng bộ giữa máy tính và điện thoại.</p>` : ''}
     <div class="tabs">${CATALOG.map(s => `<button data-s="${s.id}" class="${s.id === subj.id ? 'on' : ''}">${esc(s.name)}</button>`).join('')}</div>
     <p class="muted small center" style="margin:10px 0 0">${total} câu hỏi trong ${lessonsWith} bài</p>
-    ${wrong.length ? `<div class="btns"><button class="btn primary" id="rv">Ôn ${wrong.length} câu đang sai (mọi bài)</button></div>` : ''}
     ${subj.topics.map(t => `
       <h3>${esc(t.name)}</h3>
       <div class="list">${t.lessons.map(l => {
@@ -117,79 +115,56 @@ function screenHome() {
       }).join('')}</div>`).join('')}`;
   view.querySelectorAll('[data-s]').forEach(b => b.onclick = () => { prefs.subject = b.dataset.s; savePrefs(); draw(); });
   view.querySelectorAll('[data-l]').forEach(r => r.onclick = () => go(() => screenLesson(r.dataset.l)));
-  const rv = $('#rv');
-  if (rv) rv.onclick = () => startQuiz(shuffle(wrong.slice()), { lessonId: 'review', title: 'Ôn câu sai' });
 }
 
 // ---------------- Màn hình: một bài ----------------
 function screenLesson(id) {
   const { lesson, topic, subject } = findLesson(id);
   setTitle(lesson.name);
-  const i = lessonInfo(id);
-  const atts = data.attempts.filter(a => a.lessonId === id).slice(-10).reverse();
+  const all = qsOf(id);
+  const atts = data.attempts.filter(a => a.lessonId === id);
+  const KINDS = [{ k: 'mcq', name: 'Trắc nghiệm' }, { k: 'fill', name: 'Điền khuyết' }];
+  const part = ({ k, name }) => {
+    const qs = all.filter(q => q.type === k);
+    const mine = atts.filter(a => a.kind === k);
+    const last = mine[mine.length - 1];
+    return `<div class="card">
+      <div style="display:flex;align-items:center;gap:8px"><b style="flex:1;font-size:17px">${name}</b>
+        ${last ? `<span class="pill ${scoreAtt(last) >= 80 ? 'ok' : scoreAtt(last) >= 50 ? 'warn' : 'bad'}">lần gần nhất ${scoreAtt(last)}%</span>` : ''}</div>
+      <div class="muted small">${qs.length ? `${qs.length} câu · đã làm ${mine.length} lần` : 'Chưa có câu hỏi'}</div>
+      ${qs.length && k === 'fill' ? `<div class="field"><span>Cách làm</span>
+        <select id="fm"><option value="type">Tự gõ đáp án</option><option value="reveal">Bấm vào ô trống để xem đáp án</option></select></div>` : ''}
+      ${qs.length ? `<button class="btn primary block" data-start="${k}" style="margin-top:10px">Làm ${name.toLowerCase()}</button>` : ''}
+    </div>`;
+  };
+  const recent = atts.slice(-10).reverse();
   view.innerHTML = `
     <p class="muted small" style="margin:0 4px">${esc(subject.name)} › ${esc(topic.name)}</p>
     <h2 style="margin-top:4px">${esc(lesson.name)}</h2>
-    ${!i.n ? `<div class="card"><p>Bài này chưa có câu hỏi.</p><button class="btn primary block" id="add">Thêm câu hỏi</button></div>` : `
-    <div class="card">
-      <div><b>${i.n}</b> câu · <span class="pill bad">${i.wrong} sai</span> · ${i.fresh} chưa làm · đã làm ${i.tries} lần</div>
-      <div class="field" style="margin-top:12px"><span>Làm câu nào</span>
-        <select id="pick">
-          <option value="all">Tất cả ${i.n} câu</option>
-          <option value="wrong" ${i.wrong ? '' : 'disabled'}>Chỉ câu đang sai (${i.wrong})</option>
-          <option value="fresh" ${i.fresh ? '' : 'disabled'}>Chỉ câu chưa làm (${i.fresh})</option>
-          <option value="rand">Ngẫu nhiên một số câu</option>
-        </select></div>
-      ${i.mcq && i.fill ? `<div class="field"><span>Loại câu</span>
-        <select id="kind">
-          <option value="all">Cả hai loại</option>
-          <option value="mcq">Chỉ trắc nghiệm (${i.mcq})</option>
-          <option value="fill">Chỉ điền khuyết (${i.fill})</option>
-        </select></div>` : ''}
-      <div class="field" id="nbox" hidden><span>Số câu</span><input type="number" id="n" min="1" max="${i.n}" value="${Math.min(prefs.n, i.n)}"></div>
-      <label class="chk"><input type="checkbox" id="sq" ${prefs.shuffleQ ? 'checked' : ''}> Trộn thứ tự câu</label>
-      <label class="chk"><input type="checkbox" id="so" ${prefs.shuffleO ? 'checked' : ''}> Trộn thứ tự đáp án</label>
-      ${i.fill ? `<div class="field"><span>Câu điền khuyết</span>
-        <select id="fm"><option value="type">Tự gõ đáp án</option><option value="reveal">Bấm vào ô trống để xem đáp án</option></select></div>` : ''}
-      <button class="btn primary block" id="start">Bắt đầu</button>
-    </div>
-    <div class="btns"><button class="btn" id="add">Thêm câu hỏi</button><button class="btn" id="edit">Sửa câu hỏi</button></div>`}
-    ${atts.length ? `<h3>Các lần làm gần đây</h3><div class="list">${atts.map(a =>
-      `<div class="row" style="cursor:default"><div class="main">${fmtDate(a.at)}<div class="sub">${a.total} câu · ${mins((a.durationSec || 0) * 1000)}</div></div><span class="pill ${scoreAtt(a) >= 80 ? 'ok' : scoreAtt(a) >= 50 ? 'warn' : 'bad'}">${scoreAtt(a)}%</span></div>`).join('')}</div>` : ''}`;
+    ${KINDS.map(part).join('')}
+    ${all.length ? `<label class="chk"><input type="checkbox" id="sq" ${prefs.shuffleQ ? 'checked' : ''}> Trộn thứ tự câu</label>
+    <label class="chk"><input type="checkbox" id="so" ${prefs.shuffleO ? 'checked' : ''}> Trộn thứ tự đáp án A, B, C, D</label>` : ''}
+    <div class="btns"><button class="btn" id="add">Thêm câu hỏi</button>${all.length ? `<button class="btn" id="edit">Sửa câu hỏi</button>` : ''}</div>
+    ${recent.length ? `<h3>Các lần làm gần đây</h3><div class="list">${recent.map(a =>
+      `<div class="row" style="cursor:default"><div class="main">${fmtDate(a.at)}<div class="sub">${a.kind === 'fill' ? 'Điền khuyết' : a.kind === 'mcq' ? 'Trắc nghiệm' : 'Hỗn hợp'} · ${a.total} câu · ${mins((a.durationSec || 0) * 1000)}</div></div><span class="pill ${scoreAtt(a) >= 80 ? 'ok' : scoreAtt(a) >= 50 ? 'warn' : 'bad'}">${scoreAtt(a)}%</span></div>`).join('')}</div>` : ''}`;
   $('#add').onclick = () => go(() => screenEditor(id, 'add'));
-  if (!i.n) return;
-  $('#edit').onclick = () => go(() => screenEditor(id, 'edit'));
-  const pick = $('#pick');
-  pick.value = (prefs.pick === 'wrong' && !i.wrong) || (prefs.pick === 'fresh' && !i.fresh) ? 'all' : prefs.pick;
+  if ($('#edit')) $('#edit').onclick = () => go(() => screenEditor(id, 'edit'));
   if ($('#fm')) $('#fm').value = prefs.fillMode || 'type';
-  const kind = $('#kind');
-  if (kind) kind.value = prefs.kind || 'all';
-  const syncN = () => { $('#nbox').hidden = pick.value !== 'rand'; };
-  pick.onchange = syncN; syncN();
-  $('#start').onclick = () => {
-    Object.assign(prefs, { kind: kind ? kind.value : prefs.kind, pick: pick.value, shuffleQ: $('#sq').checked, shuffleO: $('#so').checked, fillMode: $('#fm') ? $('#fm').value : prefs.fillMode, n: +$('#n').value || 10 });
+  view.querySelectorAll('[data-start]').forEach(b => b.onclick = () => {
+    const k = b.dataset.start;
+    Object.assign(prefs, { shuffleQ: $('#sq').checked, shuffleO: $('#so').checked, fillMode: $('#fm') ? $('#fm').value : prefs.fillMode });
     savePrefs();
-    const st = data.stats[id] || {};
-    let qs = qsOf(id);
-    if (kind && prefs.kind !== 'all') qs = qs.filter(q => q.type === prefs.kind);
-    if (prefs.pick === 'wrong') qs = qs.filter(q => st[q.id] && !st[q.id].last);
-    if (prefs.pick === 'fresh') qs = qs.filter(q => !st[q.id]);
-    if (!qs.length) return toast('Không có câu nào khớp lựa chọn');
-    let items = qs.map(q => ({ lessonId: id, q }));
-    if (prefs.shuffleQ || prefs.pick === 'rand') items = shuffle(items);
-    if (prefs.pick === 'rand') {
-      items = items.slice(0, Math.max(1, Math.min(prefs.n, items.length)));
-      if (!prefs.shuffleQ) items.sort((a, b) => qs.indexOf(a.q) - qs.indexOf(b.q));
-    }
-    startQuiz(items, { lessonId: id, title: lesson.name });
-  };
+    let items = all.filter(q => q.type === k).map(q => ({ lessonId: id, q }));
+    if (prefs.shuffleQ) items = shuffle(items);
+    startQuiz(items, { lessonId: id, title: lesson.name + ' · ' + (k === 'fill' ? 'Điền khuyết' : 'Trắc nghiệm'), kind: k });
+  });
 }
 
 function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
 
 // ---------------- Làm bài ----------------
 let S = null; // phiên làm bài
-function startQuiz(items, { lessonId, title, replace = false }) {
+function startQuiz(items, { lessonId, title, kind, replace = false }) {
   if (!items.length) return toast('Không có câu nào để làm');
   items = items.map(it => {
     const q = it.q;
@@ -200,7 +175,7 @@ function startQuiz(items, { lessonId, title, replace = false }) {
     return { ...it, view: { ...q, options: order.map(i => q.options[i]), answer: q.answer.map(a => order.indexOf(a)) } };
   });
   S = { items, idx: 0, answers: items.map(() => ({ given: null, ok: null, score: 0 })), fillMode: prefs.fillMode,
-    lessonId, title, startedAt: Date.now(), done: false, statsBase: JSON.parse(JSON.stringify(data.stats)) };
+    lessonId, title, kind, startedAt: Date.now(), done: false, statsBase: JSON.parse(JSON.stringify(data.stats)) };
   leaveGuard = () => S.done || !S.answers.some(a => a.given != null || a.self != null) || confirm('Thoát bài đang làm? Kết quả lần này sẽ không được lưu.');
   go(screenQuiz, { replace });
 }
@@ -311,7 +286,7 @@ async function saveResult() {
     const ok = S.answers[i].ok;
     st[it.q.id] = { r: prev.r + (ok ? 1 : 0), w: prev.w + (ok ? 0 : 1), last: ok, at: now };
   });
-  const att = { lessonId: S.lessonId, at: now, durationSec: Math.round((now - S.startedAt) / 1000), total: n, correct, score,
+  const att = { lessonId: S.lessonId, kind: S.kind || null, at: now, durationSec: Math.round((now - S.startedAt) / 1000), total: n, correct, score,
     items: S.items.map((it, i) => ({ l: it.lessonId, q: it.q.id, ok: S.answers[i].ok, s: Math.round(S.answers[i].score * 100) / 100 })) };
   Object.assign(data.stats, touched);
   if (S.attIdx != null) data.attempts[S.attIdx] = att; else { S.attIdx = data.attempts.length; data.attempts.push(att); }
@@ -358,7 +333,7 @@ function screenResult() {
     }).join('')}</div>`;
   $('#out').onclick = () => history.back();
   const r = $('#redo');
-  if (r) r.onclick = () => startQuiz(wrongItems.map(it => ({ lessonId: it.lessonId, q: it.q })), { lessonId: S.lessonId, title: S.title, replace: true });
+  if (r) r.onclick = () => startQuiz(wrongItems.map(it => ({ lessonId: it.lessonId, q: it.q })), { lessonId: S.lessonId, title: S.title, kind: S.kind, replace: true });
   view.querySelectorAll('[data-ovr]').forEach(b => b.onclick = () => {
     const a = S.answers[+b.dataset.ovr]; a.override = true; a.score = 1; a.ok = true;
     const y = window.scrollY; saveResult().then(() => window.scrollTo(0, y));
