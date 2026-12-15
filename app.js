@@ -112,9 +112,8 @@ function screenHome() {
       <div class="list">${t.lessons.map(l => {
         const i = lessonInfo(l.id);
         const sub = !i.n ? 'Chưa có câu hỏi'
-          : [`${i.n} câu`, i.wrong ? `<span class="pill bad">${i.wrong} sai</span>` : '', i.fresh && i.fresh < i.n ? `${i.fresh} chưa làm` : '',
-             i.lastM ? `TN gần nhất ${scoreAtt(i.lastM)}%` : '', i.lastF ? `ĐK gần nhất ${scoreAtt(i.lastF)}%` : '',
-             !i.tries ? 'chưa làm' : ''].filter(Boolean).join(' · ');
+          : [`${i.n} câu`, i.tries && i.wrong ? `<span class="pill bad">${i.wrong} sai</span>` : '',
+             i.lastM ? `TN gần nhất ${scoreAtt(i.lastM)}%` : '', i.lastF ? `ĐK gần nhất ${scoreAtt(i.lastF)}%` : ''].filter(Boolean).join(' · ');
         return `<div class="row" data-l="${l.id}"><div class="main"><div>${esc(l.name)}</div><div class="sub">${sub}</div></div><span class="chev">›</span></div>`;
       }).join('')}</div>`).join('')}`;
   view.querySelectorAll('[data-s]').forEach(b => b.onclick = () => { prefs.subject = b.dataset.s; savePrefs(); draw(); });
