@@ -46,14 +46,17 @@ function toast(msg) {
 
 // ---------------- Số liệu ----------------
 const qsOf = id => data.lessons[id]?.questions || [];
+// Mọi số liệu trên trang chủ tính lại từ các lần làm còn lưu, nên xoá lần làm là số liệu cập nhật theo.
 function lessonInfo(id) {
-  const qs = qsOf(id), st = data.stats[id] || {};
+  const qs = qsOf(id);
+  const atts = data.attempts.filter(a => a.lessonId === id && a.kind).sort((x, y) => x.at - y.at);
+  const lastOk = {};
+  for (const a of atts) for (const it of a.items || []) if (it.l === id && !it.skip) lastOk[it.q] = it.ok;
   let wrong = 0, fresh = 0;
-  for (const q of qs) { const s = st[q.id]; if (!s) fresh++; else if (!s.last) wrong++; }
-  const atts = data.attempts.filter(a => a.lessonId === id);
-  const last = atts[atts.length - 1];
+  for (const q of qs) { if (!(q.id in lastOk)) fresh++; else if (!lastOk[q.id]) wrong++; }
+  const lastOf = k => atts.filter(a => a.kind === k).pop();
   const mcq = qs.filter(q => q.type === 'mcq').length;
-  return { n: qs.length, wrong, fresh, tries: atts.length, last, mcq, fill: qs.length - mcq };
+  return { n: qs.length, wrong, fresh, tries: atts.length, lastM: lastOf('mcq'), lastF: lastOf('fill'), mcq, fill: qs.length - mcq };
 }
 const mins = ms => ms < 60000 ? 'dưới 1 phút' : Math.round(ms / 60000) + ' phút';
 const scoreAtt = a => a.score ?? Math.round(100 * a.correct / a.total);
@@ -110,7 +113,8 @@ function screenHome() {
         const i = lessonInfo(l.id);
         const sub = !i.n ? 'Chưa có câu hỏi'
           : [`${i.n} câu`, i.wrong ? `<span class="pill bad">${i.wrong} sai</span>` : '', i.fresh && i.fresh < i.n ? `${i.fresh} chưa làm` : '',
-             i.last ? `gần nhất ${scoreAtt(i.last)}%` : 'chưa làm'].filter(Boolean).join(' · ');
+             i.lastM ? `TN gần nhất ${scoreAtt(i.lastM)}%` : '', i.lastF ? `ĐK gần nhất ${scoreAtt(i.lastF)}%` : '',
+             !i.tries ? 'chưa làm' : ''].filter(Boolean).join(' · ');
         return `<div class="row" data-l="${l.id}"><div class="main"><div>${esc(l.name)}</div><div class="sub">${sub}</div></div><span class="chev">›</span></div>`;
       }).join('')}</div>`).join('')}`;
   view.querySelectorAll('[data-s]').forEach(b => b.onclick = () => { prefs.subject = b.dataset.s; savePrefs(); draw(); });
@@ -287,7 +291,7 @@ async function saveResult() {
     st[it.q.id] = { r: prev.r + (ok ? 1 : 0), w: prev.w + (ok ? 0 : 1), last: ok, at: now };
   });
   const att = { lessonId: S.lessonId, kind: S.kind || null, at: now, durationSec: Math.round((now - S.startedAt) / 1000), total: n, correct, score,
-    items: S.items.map((it, i) => ({ l: it.lessonId, q: it.q.id, ok: S.answers[i].ok, s: Math.round(S.answers[i].score * 100) / 100 })) };
+    items: S.items.map((it, i) => ({ l: it.lessonId, q: it.q.id, ok: S.answers[i].ok, s: Math.round(S.answers[i].score * 100) / 100, skip: !isAnswered(S.answers[i]) })) };
   Object.assign(data.stats, touched);
   if (S.attIdx != null) data.attempts[S.attIdx] = att; else { S.attIdx = data.attempts.length; data.attempts.push(att); }
   leaveGuard = null;
