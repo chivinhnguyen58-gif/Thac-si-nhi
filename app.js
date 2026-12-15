@@ -58,6 +58,7 @@ function lessonInfo(id) {
   const mcq = qs.filter(q => q.type === 'mcq').length;
   return { n: qs.length, wrong, fresh, tries: atts.length, lastM: lastOf('mcq'), lastF: lastOf('fill'), mcq, fill: qs.length - mcq };
 }
+const cheer = v => v >= 100 ? ' <span class="pill ok">Quá dữ cục dàng ới chụt chụt</span>' : v >= 90 ? ' <span class="pill ok">Giỏi lắm bby</span>' : '';
 const mins = ms => ms < 60000 ? 'dưới 1 phút' : Math.round(ms / 60000) + ' phút';
 const scoreAtt = a => a.score ?? Math.round(100 * a.correct / a.total);
 const pct = (a, b) => b ? Math.round(100 * a / b) : 0;
@@ -113,7 +114,7 @@ function screenHome() {
         const i = lessonInfo(l.id);
         const sub = !i.n ? 'Chưa có câu hỏi'
           : [`${i.n} câu`, i.tries && i.wrong ? `<span class="pill bad">${i.wrong} sai</span>` : '',
-             i.lastM ? `TN gần nhất ${scoreAtt(i.lastM)}%` : '', i.lastF ? `ĐK gần nhất ${scoreAtt(i.lastF)}%` : ''].filter(Boolean).join(' · ');
+             i.lastM ? `TN gần nhất ${scoreAtt(i.lastM)}%${cheer(scoreAtt(i.lastM))}` : '', i.lastF ? `ĐK gần nhất ${scoreAtt(i.lastF)}%${cheer(scoreAtt(i.lastF))}` : ''].filter(Boolean).join(' · ');
         return `<div class="row" data-l="${l.id}"><div class="main"><div>${esc(l.name)}</div><div class="sub">${sub}</div></div><span class="chev">›</span></div>`;
       }).join('')}</div>`).join('')}`;
   view.querySelectorAll('[data-s]').forEach(b => b.onclick = () => { prefs.subject = b.dataset.s; savePrefs(); draw(); });
