@@ -134,10 +134,10 @@ function screenLesson(id) {
       <div class="muted small">${qs.length ? `${qs.length} câu · đã làm ${mine.length} lần` : 'Chưa có câu hỏi'}</div>
       ${qs.length && k === 'fill' ? `<div class="field"><span>Cách làm</span>
         <select id="fm"><option value="type">Tự gõ đáp án</option><option value="reveal">Bấm vào ô trống để xem đáp án</option></select></div>` : ''}
-      ${qs.length ? `<button class="btn primary block" data-start="${k}" style="margin-top:10px">Làm ${name.toLowerCase()}</button>` : ''}
+      ${mine.length > 1 ? `<div class="spark">${chartSvg(mine.slice(-100))}</div>` : ''}
+      ${qs.length ? `<div class="btns"><button class="btn primary" data-start="${k}">Làm ${name.toLowerCase()}</button>${mine.length ? `<button class="btn" data-stats="${k}">Thống kê</button>` : ''}</div>` : ''}
     </div>`;
   };
-  const recent = atts.slice(-10).reverse();
   view.innerHTML = `
     <p class="muted small" style="margin:0 4px">${esc(subject.name)} › ${esc(topic.name)}</p>
     <h2 style="margin-top:4px">${esc(lesson.name)}</h2>
@@ -145,11 +145,11 @@ function screenLesson(id) {
     ${all.length ? `<label class="chk"><input type="checkbox" id="sq" ${prefs.shuffleQ ? 'checked' : ''}> Trộn thứ tự câu</label>
     <label class="chk"><input type="checkbox" id="so" ${prefs.shuffleO ? 'checked' : ''}> Trộn thứ tự đáp án A, B, C, D</label>` : ''}
     <div class="btns"><button class="btn" id="add">Thêm câu hỏi</button>${all.length ? `<button class="btn" id="edit">Sửa câu hỏi</button>` : ''}</div>
-    ${recent.length ? `<h3>Các lần làm gần đây</h3><div class="list">${recent.map(a =>
-      `<div class="row" style="cursor:default"><div class="main">${fmtDate(a.at)}<div class="sub">${a.kind === 'fill' ? 'Điền khuyết' : a.kind === 'mcq' ? 'Trắc nghiệm' : 'Hỗn hợp'} · ${a.total} câu · ${mins((a.durationSec || 0) * 1000)}</div></div><span class="pill ${scoreAtt(a) >= 80 ? 'ok' : scoreAtt(a) >= 50 ? 'warn' : 'bad'}">${scoreAtt(a)}%</span></div>`).join('')}</div>` : ''}`;
+    `;
   $('#add').onclick = () => go(() => screenEditor(id, 'add'));
   if ($('#edit')) $('#edit').onclick = () => go(() => screenEditor(id, 'edit'));
   if ($('#fm')) $('#fm').value = prefs.fillMode || 'type';
+  view.querySelectorAll('[data-stats]').forEach(b => b.onclick = () => go(() => screenStats(id, b.dataset.stats)));
   view.querySelectorAll('[data-start]').forEach(b => b.onclick = () => {
     const k = b.dataset.start;
     Object.assign(prefs, { shuffleQ: $('#sq').checked, shuffleO: $('#so').checked, fillMode: $('#fm') ? $('#fm').value : prefs.fillMode });
@@ -292,7 +292,7 @@ async function saveResult() {
   if (S.attIdx != null) data.attempts[S.attIdx] = att; else { S.attIdx = data.attempts.length; data.attempts.push(att); }
   leaveGuard = null;
   if (!S.saved) go(screenResult, { replace: true }); else screenResult();
-  try { await store.saveAttempt(att, touched, S.saved); S.saved = S.saved || att.at; }
+  try { await store.saveAttempt(att, touched, S.saved); S.saved = S.saved || att.at; if (att.kind) await pruneAttempts(att.lessonId, att.kind); }
   catch (e) { toast('Chưa lưu được kết quả lên máy chủ: ' + (e.code || e.message)); }
 }
 
@@ -338,6 +338,58 @@ function screenResult() {
     const a = S.answers[+b.dataset.ovr]; a.override = true; a.score = 1; a.ok = true;
     const y = window.scrollY; saveResult().then(() => window.scrollTo(0, y));
   });
+}
+
+// ---------------- Thống kê điểm ----------------
+const MAX_ATTEMPTS = 100;
+const attemptsOf = (id, kind) => data.attempts.filter(a => a.lessonId === id && a.kind === kind).sort((a, b) => a.at - b.at);
+const KIND_NAME = { mcq: 'Trắc nghiệm', fill: 'Điền khuyết' };
+
+function chartSvg(atts) {
+  const W = 640, H = 220, L = 34, R = 10, T = 12, B = 26;
+  const n = atts.length;
+  const x = i => n === 1 ? L + (W - L - R) / 2 : L + i * (W - L - R) / (n - 1);
+  const y = v => T + (100 - v) * (H - T - B) / 100;
+  const grid = [0, 50, 80, 100].map(v => `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" class="g${v === 80 ? ' g80' : ''}"/><text x="${L - 6}" y="${y(v) + 4}" text-anchor="end">${v}</text>`).join('');
+  const pts = atts.map((a, i) => `${x(i).toFixed(1)},${y(scoreAtt(a)).toFixed(1)}`).join(' ');
+  const dots = n <= 40 ? atts.map((a, i) => `<circle cx="${x(i).toFixed(1)}" cy="${y(scoreAtt(a)).toFixed(1)}" r="3.5"><title>Lần ${i + 1}: ${scoreAtt(a)}% (${fmtDate(a.at)})</title></circle>`).join('') : '';
+  const ticks = [0, n - 1].filter((v, i, s) => s.indexOf(v) === i).map(i => `<text x="${x(i)}" y="${H - 6}" text-anchor="${i === 0 && n > 1 ? 'start' : 'end'}">Lần ${i + 1}</text>`).join('');
+  return `<svg viewBox="0 0 ${W} ${H}" class="chart" role="img" aria-label="Điểm qua các lần làm">${grid}
+    <polyline points="${pts}" class="ln"/>${dots}${ticks}</svg>`;
+}
+
+function screenStats(id, kind) {
+  const { lesson } = findLesson(id);
+  setTitle('Thống kê');
+  const atts = attemptsOf(id, kind);
+  const sc = atts.map(scoreAtt);
+  const avg = sc.length ? Math.round(sc.reduce((a, b) => a + b, 0) / sc.length) : 0;
+  const recent = sc.slice(-5);
+  const avg5 = recent.length ? Math.round(recent.reduce((a, b) => a + b, 0) / recent.length) : 0;
+  view.innerHTML = `
+    <h2 style="margin-top:0">${esc(lesson.name)} · ${KIND_NAME[kind]}</h2>
+    ${!atts.length ? '<p class="muted">Chưa có lần làm nào.</p>' : `
+    <div class="tiles">
+      <div class="tile"><div class="v">${atts.length}</div><div class="k">lần làm</div></div>
+      <div class="tile"><div class="v">${sc[sc.length - 1]}%</div><div class="k">gần nhất</div></div>
+      <div class="tile"><div class="v">${avg5}%</div><div class="k">TB 5 lần gần</div></div>
+      <div class="tile"><div class="v">${Math.max(...sc)}%</div><div class="k">cao nhất</div></div>
+      <div class="tile"><div class="v">${avg}%</div><div class="k">TB tất cả</div></div>
+    </div>
+    <div class="card">${chartSvg(atts)}<div class="muted small center">Điểm (%) qua từng lần làm · đường nét đứt là mốc 80%</div></div>
+    <h3>Từng lần làm (lưu tối đa ${MAX_ATTEMPTS} lần gần nhất)</h3>
+    <div class="list">${atts.slice().reverse().map((a, j) =>
+      `<div class="row" style="cursor:default"><div class="main">Lần ${atts.length - j} · ${fmtDate(a.at)}<div class="sub">${a.total} câu · ${a.correct} câu đúng hoàn toàn · ${mins((a.durationSec || 0) * 1000)}</div></div><span class="pill ${scoreAtt(a) >= 80 ? 'ok' : scoreAtt(a) >= 50 ? 'warn' : 'bad'}">${scoreAtt(a)}%</span></div>`).join('')}</div>`}`;
+}
+
+// Giữ tối đa 100 lần làm cho mỗi phần của mỗi bài
+async function pruneAttempts(id, kind) {
+  const atts = attemptsOf(id, kind);
+  if (atts.length <= MAX_ATTEMPTS) return;
+  const old = atts.slice(0, atts.length - MAX_ATTEMPTS);
+  const ids = new Set(old.map(a => a.at));
+  data.attempts = data.attempts.filter(a => !(a.lessonId === id && a.kind === kind && ids.has(a.at)));
+  try { await store.deleteAttempts(old.map(a => a.at)); } catch (e) { /* thử lại lần sau */ }
 }
 
 // ---------------- Thêm / sửa câu hỏi ----------------

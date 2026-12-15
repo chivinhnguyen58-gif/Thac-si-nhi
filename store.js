@@ -27,6 +27,10 @@ const local = {
     for (const [lid, s] of Object.entries(statsByLesson)) d.stats[lid] = s;
     lset(d);
   },
+  async deleteAttempts(ats) {
+    const d = lget(); const set = new Set(ats);
+    d.attempts = (d.attempts || []).filter(a => !set.has(a.at)); lset(d);
+  },
 };
 
 // ---------- Firebase ----------
@@ -72,6 +76,9 @@ const remote = {
     await fb.setDoc(fb.doc(db, 'users', uid, 'attempts', 'a' + att.at), att);
     await Promise.all(Object.entries(statsByLesson).map(([lid, s]) =>
       fb.setDoc(fb.doc(db, 'users', uid, 'stats', lid), s)));
+  },
+  async deleteAttempts(ats) {
+    await Promise.all(ats.map(at => fb.deleteDoc(fb.doc(db, 'users', uid, 'attempts', 'a' + at))));
   },
 };
 
