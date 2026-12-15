@@ -102,3 +102,4 @@ pre.prompt { white-space: pre-wrap; background: var(--bg); border: 1px solid var
 .spark .chart text { font-size: 14px; }
 .icon.del { font-size: 18px; color: var(--muted); }
 .icon.del:hover { background: var(--bad-soft); }
+.opt.kb { outline: 2px dashed var(--brand); outline-offset: 2px; }

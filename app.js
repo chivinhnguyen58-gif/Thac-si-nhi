@@ -207,7 +207,7 @@ function screenQuiz() {
   let body = '';
   if (q.type === 'mcq') {
     body = `<div class="stem">${esc(q.stem)}</div>${multi ? `<p class="muted small">Chọn ${q.answer.length} đáp án</p>` : ''}` +
-      q.options.map((o, i) => `<button class="opt ${(ans.given || []).includes(i) ? 'sel' : ''}" data-o="${i}"><span class="k">${LET[i]}</span><span>${esc(o)}</span></button>`).join('');
+      q.options.map((o, i) => `<button class="opt ${(ans.given || []).includes(i) ? 'sel' : ''} ${multi && ans.kb === i ? 'kb' : ''}" data-o="${i}"><span class="k">${LET[i]}</span><span>${esc(o)}</span></button>`).join('');
   } else {
     let k = 0;
     const parts = q.stem.split(/(\[[^\]]*\])/);
@@ -238,7 +238,8 @@ function screenQuiz() {
     <div class="btns"><button class="btn" id="prev" ${S.idx ? '' : 'disabled'}>‹ Câu trước</button>
       ${isLast ? `<button class="btn primary" id="submit">Nộp bài</button>` : `<button class="btn primary" id="next">Câu tiếp ›</button>`}</div>
     <div class="navq">${S.items.map((_, i) => `<button data-j="${i}" class="${isAnswered(S.answers[i]) ? 'done' : ''} ${i === S.idx ? 'cur' : ''}">${i + 1}</button>`).join('')}</div>
-    ${!isLast ? `<button class="btn block" id="submit">Nộp bài (${answered}/${n} câu đã làm)</button>` : ''}`;
+    ${!isLast ? `<button class="btn block" id="submit">Nộp bài (${answered}/${n} câu đã làm)</button>` : ''}
+    ${q.type === 'mcq' && matchMedia('(pointer:fine)').matches ? `<p class="muted small center">Phím tắt: ← → chuyển câu · ↑ ↓ chọn đáp án · A B C D</p>` : ''}`;
 
   const markNav = () => { const nb = view.querySelector(`[data-j="${S.idx}"]`); nb && nb.classList.toggle('done', isAnswered(ans)); };
   view.querySelectorAll('[data-o]').forEach(b => b.onclick = () => {
@@ -271,6 +272,32 @@ function screenQuiz() {
   });
   view.querySelectorAll('[data-j]').forEach(b => b.onclick = () => { S.idx = +b.dataset.j; screenQuiz(); });
 }
+
+// Bàn phím (phần trắc nghiệm): ← → chuyển câu, ↑ ↓ chọn đáp án, A-F hoặc 1-6 chọn nhanh, Enter sang câu tiếp
+document.addEventListener('keydown', e => {
+  if (!S || S.done || stack[stack.length - 1] !== screenQuiz) return;
+  if (e.target.closest && e.target.closest('input, textarea, select') || e.metaKey || e.ctrlKey || e.altKey) return;
+  const it = S.items[S.idx], q = it.view, ans = S.answers[S.idx], n = S.items.length;
+  if (e.key === 'ArrowRight' || e.key === 'Enter') { if (S.idx < n - 1) { S.idx++; screenQuiz(); } e.preventDefault(); return; }
+  if (e.key === 'ArrowLeft') { if (S.idx > 0) { S.idx--; screenQuiz(); } e.preventDefault(); return; }
+  if (q.type !== 'mcq') return;
+  const multi = q.answer.length > 1;
+  let pick = null;
+  if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+    const cur = ans.kb ?? (ans.given && ans.given.length ? ans.given[ans.given.length - 1] : -1);
+    pick = e.key === 'ArrowDown' ? Math.min(q.options.length - 1, cur + 1) : Math.max(0, cur < 0 ? 0 : cur - 1);
+    ans.kb = pick;
+    if (!multi) ans.given = [pick];
+    e.preventDefault(); screenQuiz(); return;
+  }
+  const k = e.key.toUpperCase();
+  const idx = /^[A-F]$/.test(k) ? LET.indexOf(k) : /^[1-6]$/.test(k) ? +k - 1 : (e.key === ' ' && multi ? ans.kb : -1);
+  if (idx == null || idx < 0 || idx >= q.options.length) return;
+  e.preventDefault();
+  if (multi) { const g = new Set(ans.given || []); g.has(idx) ? g.delete(idx) : g.add(idx); ans.given = g.size ? [...g] : null; ans.kb = idx; }
+  else ans.given = [idx];
+  screenQuiz();
+});
 
 async function finish() {
   S.answers.forEach((a, i) => { a.score = scoreOf(S.items[i], a); a.ok = a.score === 1; });
