@@ -58,6 +58,7 @@ function lessonInfo(id) {
   const mcq = qs.filter(q => q.type === 'mcq').length;
   return { n: qs.length, wrong, fresh, tries: atts.length, lastM: lastOf('mcq'), lastF: lastOf('fill'), mcq, fill: qs.length - mcq };
 }
+const PASS = 90; // mốc đạt
 const cheer = v => v >= 100 ? ' <span class="pill ok">Quá dữ cục dàng ới chụt chụt</span>' : v >= 90 ? ' <span class="pill ok">Giỏi lắm bby</span>' : '';
 const mins = ms => ms < 60000 ? 'dưới 1 phút' : Math.round(ms / 60000) + ' phút';
 const scoreAtt = a => a.score ?? Math.round(100 * a.correct / a.total);
@@ -134,7 +135,7 @@ function screenLesson(id) {
     const last = mine[mine.length - 1];
     return `<div class="card">
       <div style="display:flex;align-items:center;gap:8px"><b style="flex:1;font-size:17px">${name}</b>
-        ${last ? `<span class="pill ${scoreAtt(last) >= 80 ? 'ok' : scoreAtt(last) >= 50 ? 'warn' : 'bad'}">lần gần nhất ${scoreAtt(last)}%</span>` : ''}</div>
+        ${last ? `<span class="pill ${scoreAtt(last) >= PASS ? 'ok' : scoreAtt(last) >= 50 ? 'warn' : 'bad'}">lần gần nhất ${scoreAtt(last)}%</span>` : ''}</div>
       <div class="muted small">${qs.length ? `${qs.length} câu · đã làm ${mine.length} lần` : 'Chưa có câu hỏi'}</div>
       ${qs.length && k === 'fill' ? `<div class="field"><span>Cách làm</span>
         <select id="fm"><option value="type">Tự gõ đáp án</option><option value="reveal">Bấm vào ô trống để xem đáp án</option></select></div>` : ''}
@@ -336,7 +337,7 @@ function screenResult() {
     <div class="card center">
       <div class="muted">${esc(S.title)}</div>
       <div class="big">${score}%</div>
-      <div class="pill ${score >= 80 ? 'ok' : score >= 50 ? 'warn' : 'bad'}">${correct}/${n} câu đúng hoàn toàn · ${mins(S.finishedAt - S.startedAt)}</div>
+      <div class="pill ${score >= PASS ? 'ok' : score >= 50 ? 'warn' : 'bad'}">${correct}/${n} câu đúng hoàn toàn · ${mins(S.finishedAt - S.startedAt)}</div>
     </div>
     <div class="btns">
       ${wrongItems.length ? `<button class="btn primary" id="redo">Làm lại ${wrongItems.length} câu chưa đúng</button>` : ''}
@@ -381,7 +382,7 @@ function chartSvg(atts) {
   const n = atts.length;
   const x = i => n === 1 ? L + (W - L - R) / 2 : L + i * (W - L - R) / (n - 1);
   const y = v => T + (100 - v) * (H - T - B) / 100;
-  const grid = [0, 50, 80, 100].map(v => `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" class="g${v === 80 ? ' g80' : ''}"/><text x="${L - 6}" y="${y(v) + 4}" text-anchor="end">${v}</text>`).join('');
+  const grid = [0, 50, PASS, 100].map(v => `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" class="g${v === PASS ? ' g80' : ''}"/><text x="${L - 6}" y="${y(v) + 4}" text-anchor="end">${v}</text>`).join('');
   const pts = atts.map((a, i) => `${x(i).toFixed(1)},${y(scoreAtt(a)).toFixed(1)}`).join(' ');
   const dots = n <= 40 ? atts.map((a, i) => `<circle cx="${x(i).toFixed(1)}" cy="${y(scoreAtt(a)).toFixed(1)}" r="3.5"><title>Lần ${i + 1}: ${scoreAtt(a)}% (${fmtDate(a.at)})</title></circle>`).join('') : '';
   const ticks = [0, n - 1].filter((v, i, s) => s.indexOf(v) === i).map(i => `<text x="${x(i)}" y="${H - 6}" text-anchor="${i === 0 && n > 1 ? 'start' : 'end'}">Lần ${i + 1}</text>`).join('');
@@ -407,10 +408,10 @@ function screenStats(id, kind) {
       <div class="tile"><div class="v">${Math.max(...sc)}%</div><div class="k">cao nhất</div></div>
       <div class="tile"><div class="v">${avg}%</div><div class="k">TB tất cả</div></div>
     </div>
-    <div class="card">${chartSvg(atts)}<div class="muted small center">Điểm (%) qua từng lần làm · đường nét đứt là mốc 80%</div></div>
+    <div class="card">${chartSvg(atts)}<div class="muted small center">Điểm (%) qua từng lần làm · đường nét đứt là mốc đạt ${PASS}%</div></div>
     <h3>Từng lần làm (lưu tối đa ${MAX_ATTEMPTS} lần gần nhất)</h3>
     <div class="list">${atts.slice().reverse().map((a, j) =>
-      `<div class="row" style="cursor:default"><div class="main">Lần ${atts.length - j} · ${fmtFull(a.at)}<div class="sub">${a.total} câu · ${a.correct} câu đúng hoàn toàn · ${mins((a.durationSec || 0) * 1000)}</div></div><span class="pill ${scoreAtt(a) >= 80 ? 'ok' : scoreAtt(a) >= 50 ? 'warn' : 'bad'}">${scoreAtt(a)}%</span><button class="icon del" data-del="${a.at}" aria-label="Xoá lần làm này" title="Xoá lần làm này">🗑</button></div>`).join('')}</div>`}`;
+      `<div class="row" style="cursor:default"><div class="main">Lần ${atts.length - j} · ${fmtFull(a.at)}<div class="sub">${a.total} câu · ${a.correct} câu đúng hoàn toàn · ${mins((a.durationSec || 0) * 1000)}</div></div><span class="pill ${scoreAtt(a) >= PASS ? 'ok' : scoreAtt(a) >= 50 ? 'warn' : 'bad'}">${scoreAtt(a)}%</span><button class="icon del" data-del="${a.at}" aria-label="Xoá lần làm này" title="Xoá lần làm này">🗑</button></div>`).join('')}</div>`}`;
   view.querySelectorAll('[data-del]').forEach(btn => btn.onclick = async () => {
     const at = +btn.dataset.del;
     if (!confirm(`Xoá lần làm lúc ${fmtFull(at)}? Không khôi phục được.`)) return;
